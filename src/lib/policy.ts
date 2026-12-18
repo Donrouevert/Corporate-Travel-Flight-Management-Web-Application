@@ -12,7 +12,7 @@ export function validateRequest(r: TravelRequest): string[] {
   const a = r.requestor, b = r.tripDetails, c = r.flightRequirements, e = r.approval;
   const errors: string[] = [];
   if(b.estimatedTotalPhp!==undefined&&(!Number.isFinite(b.estimatedTotalPhp)||b.estimatedTotalPhp<0||b.estimatedTotalPhp>9999999999.99||Math.abs(b.estimatedTotalPhp*100-Math.round(b.estimatedTotalPhp*100))>0.0001))errors.push('Enter a non-negative estimated total in PHP.');
-  if ([a.employeeName, a.employeeId, a.departmentFunction, a.position, a.emailAddress, a.contactNumber, a.costCenterProjectCode, a.approvingManagerId].some(v => !v.trim())) errors.push('Complete all requestor and cost center fields.');
+  if ([a.employeeName, a.employeeId, a.departmentFunction, a.position, a.emailAddress, a.contactNumber, a.costCenterProjectCode].some(v => !v.trim())) errors.push('Complete all requestor and cost center fields.');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a.emailAddress)) errors.push('Enter a valid email address.');
   if (!/^\+?[\d\s().-]+$/.test(a.contactNumber) || a.contactNumber.replace(/\D/g,'').length < 7 || a.contactNumber.replace(/\D/g,'').length > 15) errors.push('Enter a valid contact number with 7–15 digits.');
   if (!/^[A-Za-z0-9][A-Za-z0-9 _/-]{1,49}$/.test(a.costCenterProjectCode.trim())) errors.push('Cost center must contain 2–50 letters, digits, spaces, hyphens, slashes or underscores.');

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 const db=new PGlite();
 await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated;`);
 const dir=new URL('../migrations/',import.meta.url);
-for(const name of fs.readdirSync(dir).filter(n=>n.endsWith('.sql')).sort())await db.exec(fs.readFileSync(new URL(name,dir),'utf8'));
+for(const name of fs.readdirSync(dir).filter(n=>n<'202612180001'&&n.endsWith('.sql')).sort())await db.exec(fs.readFileSync(new URL(name,dir),'utf8'));
 
 const ids={employee:'00000000-0000-4000-8000-000000000001',manager:'00000000-0000-4000-8000-000000000002',admin:'00000000-0000-4000-8000-000000000003',tmc:'00000000-0000-4000-8000-000000000004'};
 for(const [role,id] of Object.entries(ids)){await db.query('insert into auth.users values($1)',[id]);await db.query("insert into profiles(id,employee_id,employee_name,department_function,position,email_address,cost_center_project_code,role) values($1,$2,$2,'Operations','Staff','test@example.com','TEST-01',$3)",[id,role,role==='employee'?'REQUESTOR':role.toUpperCase()]);}

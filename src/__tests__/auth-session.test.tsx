@@ -31,8 +31,18 @@ it('preserves the page and query cache when Supabase repeats SIGNED_IN for the s
 it('projects provisioned email names without changing sign-in/contact addresses',async()=>{
  history.replaceState(null,'','/dashboard');mocks.getSession.mockResolvedValue({data:{session:{user:{id:'email-name-user'}}}});
  mocks.onAuthStateChange.mockReturnValue({data:{subscription:{unsubscribe:vi.fn()}}});
- const single=vi.fn().mockResolvedValue({data:{id:'email-name-user',employee_id:'EMP-1',employee_name:'donrouevert@gmail.com',email_address:'donrouevert@gmail.com',role:'TMC'},error:null});mocks.from.mockReturnValue({select:()=>({eq:()=>({single})})});
+ const single=vi.fn().mockResolvedValue({data:{id:'email-name-user',employee_id:'EMP-1',employee_name:'donrouevert@gmail.com',email_address:'donrouevert@gmail.com',role:'ADMIN'},error:null});mocks.from.mockReturnValue({select:()=>({eq:()=>({single})})});
  function Identity(){const {user}=useAuth();return <><span data-testid="name">{user.employeeName}</span><span data-testid="contact">{user.emailAddress}</span></>;}
  render(<QueryClientProvider client={new QueryClient()}><AuthProvider><Identity/></AuthProvider></QueryClientProvider>);
  expect(await screen.findByTestId('name')).toHaveTextContent(/^donrouevert$/);expect(screen.getByTestId('contact')).toHaveTextContent('donrouevert@gmail.com');
+});
+
+it.each(['MANAGER','TMC'])('does not expose a dashboard to retired %s accounts',async role=>{
+ history.replaceState(null,'','/dashboard');
+ mocks.getSession.mockResolvedValue({data:{session:{user:{id:'retired'}}}});
+ mocks.onAuthStateChange.mockReturnValue({data:{subscription:{unsubscribe:vi.fn()}}});
+ mocks.from.mockReturnValue({select:()=>({eq:()=>({single:async()=>({data:{role}})})})});
+ render(<QueryClientProvider client={new QueryClient()}><AuthProvider><div>Private dashboard</div></AuthProvider></QueryClientProvider>);
+ expect(await screen.findByText(/provisioned employee profile/)).toBeInTheDocument();
+ expect(screen.queryByText('Private dashboard')).toBeNull();
 });

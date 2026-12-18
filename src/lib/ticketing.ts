@@ -14,3 +14,15 @@ export function validateTicketOverrides(input:TicketOverrides,excessBaggageKg?:n
  if(input.tmcTravelConsultant!==undefined&&(!input.tmcTravelConsultant.trim()||input.tmcTravelConsultant.trim().length>120))errors.push('Enter a TMC consultant name (1–120 characters).');
  return errors;
 }
+
+export interface Confirmation {
+ tmcTravelConsultant:string; bookingReferencePnr:string; ticketNumber:string;
+ airline:string; flightNumber:string; departureTimestamp:string; arrivalTimestamp:string;
+ baseFare:number; taxesAndFees:number; baggageFee:number;
+}
+export function checkConfirmation(d:Confirmation,kg:number){
+ const error=validateTicketOverrides(d,kg)[0];
+ if(error)throw new Error(error);
+ if(![d.tmcTravelConsultant,d.bookingReferencePnr,d.ticketNumber,d.airline,d.flightNumber].every(x=>x?.trim()))throw new Error('Enter the external agency and confirmed flight and ticket details.');
+ if(!(Date.parse(d.arrivalTimestamp)>Date.parse(d.departureTimestamp)))throw new Error('Arrival must follow departure.');
+}

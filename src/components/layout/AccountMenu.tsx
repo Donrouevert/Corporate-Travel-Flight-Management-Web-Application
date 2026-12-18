@@ -4,7 +4,7 @@ import {Building2,ChevronDown,BriefcaseBusiness,LogOut,ShieldCheck,LoaderCircle}
 import {displayName} from '../../lib/identity';
 import type {User} from '../../types/travel';
 import './account-menu.css';
-const roleNames={REQUESTOR:'Travel requestor',ADMIN:'Travel administrator',MANAGER:'Approving manager',TMC:'Travel consultant'};
+const roleNames={REQUESTOR:'Employee',ADMIN:'Travel administrator',MANAGER:'Approving manager',TMC:'Travel consultant'};
 const provided=(value:string|undefined)=>Boolean(value?.trim()&&!/^(not provided|not set|n\/?a)$/i.test(value.trim()));
 export function AccountMenu({user,cloud,onSignOut}:{user:User;cloud:boolean;onSignOut:()=>Promise<void>}){
  const [busy,setBusy]=useState(false),[error,setError]=useState('');

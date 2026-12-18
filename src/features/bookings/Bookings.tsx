@@ -6,7 +6,7 @@ import { useRequests } from '../../hooks/useTravel';
 import { Badge, Empty, Loading, ErrorState, PageTitle } from '../../components/ui';
 import { dateLabel, php } from '../../lib/format';
 import type { RequestStatus } from '../../types/travel';
-const tabs: [string, string][] = [['','All requests'],['CHANGES_REQUESTED','Needs correction'],['PENDING_ADMIN','Admin review'],['PENDING_APPROVAL','Pending approval'],['APPROVED_FOR_TMC','Approved for TMC'],['TICKETED','Ticketed'],['REBOOKING_REQUESTED','Rebooking requested'],['REJECTED','Rejected']];
+const tabs: [string, string][] = [['','All requests'],['CHANGES_REQUESTED','Needs correction'],['PENDING_ADMIN','Admin review'],['APPROVED_FOR_TMC','External booking'],['TICKETED','Ticketed'],['REBOOKING_REQUESTED','Rebooking requested'],['REJECTED','Rejected']];
 export function Bookings() {
   const {user}=useAuth();
   const { data: requests = [], isPending, error, refetch } = useRequests(), [params,setParams] = useSearchParams();

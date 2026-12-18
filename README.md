@@ -1,6 +1,6 @@
 # Unilever Philippines · Better Journeys
 
-React 19 / TypeScript / Vite 8 corporate travel SPA with role-specific dashboards, required admin intake, manager approval, TMC fulfillment, split billing and protected Aviationstack status lookup.
+React 19 / TypeScript / Vite 8 corporate travel SPA with role-specific dashboards, Admin-only approval, external booking records and split billing.
 
 ## Run
 
@@ -17,7 +17,7 @@ Configure `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in `.env.local
 
 Follow **BACKEND-ACTIVATION.md** to apply the initial schema if needed, apply the new admin/aviation migration, provision individual accounts and deploy the `aviationstack` Edge Function with its server secret. Frontend publication alone does not deploy Supabase migrations, profiles or Edge Functions.
 
-Each account receives REQUESTOR, ADMIN, MANAGER or TMC access from a protected profile. The header offers account details and sign-out rather than role switching. Employee requests pass through **Admin → assigned Manager → TMC** before ticketing. Role-filtered dashboards and navigation are backed by database RLS and transactional RPCs in cloud mode. Profiles must be provisioned by a trusted administrator.
+Employees use the REQUESTOR profile. ADMIN is the sole approval role. See ROLE-WORKFLOWS.md.
 
 ## Pages
 
@@ -25,8 +25,7 @@ Each account receives REQUESTOR, ADMIN, MANAGER or TMC access from a protected p
 - `/flight-status`: manually triggered Aviationstack flight status, separate from bookable inventory.
 - `/flights/search`: corporate route, cabin, fare, baggage and Eco-Choice filters.
 - `/bookings/new`: Requestor-only request wizard; `/bookings/:id/edit` and `/bookings/:id/rebook`: protected correction/rebooking revisions; `/bookings` and `/bookings/:id`: lifecycle records, reviews and printable form.
-- `/admin/flights`: TMC-only schedules, carrier operations and dispatch.
-- `/payments`: TMC reconciliation and split billing.
+- `/payments`: Admin reconciliation and split billing.
 
 Status lookups use an authenticated server proxy, persistent 15-minute caching, one uncached request/user/minute and an 80-call monthly upstream budget. Aviationstack does not provide reservable seats or corporate PHP fares. These remain in corporate flight inventory. Eco labels and seed emissions are illustrative data.
 
@@ -34,7 +33,7 @@ The visuals follow the supplied Smartpoint screenshot's compact outline-icon and
 
 ## Verification
 
-235 Vitest tests pass, including required-field and flight-search validation, admin-first gatekeeping, role enforcement, seat transaction rollback, concurrent oversell prevention, billing, sign-in, password recovery, loading placeholders, immediate navigation, lazy-module readiness, account-cache preservation, shell branding, mobile drawer behavior, on-demand status requests, cache reuse, provider errors and PHT rendering. All six migrations were checked in a local PostgreSQL-compatible runtime with Auth stubs, including RLS, stage gates, billing, settlement, provider-cache access, single-flight leases, rate limiting and monthly budget enforcement. Earlier browser QA checked role dashboards, admin intake, employee record isolation, restricted routes and responsive account screens. Current shell/status UI behavior is covered by DOM component tests; a new production-browser visual test has not been performed.
+Run npm test and the isolated supabase/tests/admin-only.mjs workflow check.
 
 The remote migrations, four assigned account profiles and updated Aviationstack Edge Function are deployed. A real-user end-to-end cloud test remains pending. See **SHELL-LIVE-STATUS-FIX.md** for the verified CORS correction, cache checks and provider coverage limits. PNRs/tickets and settlement records are application simulations; no airline reservation or payment provider integration is included.
 
@@ -117,17 +116,9 @@ Section B now reuses the TMC flight-search dual-month calendar and analog PHT cl
 
 Five integration tests verify serialized request dates/times, independent round-trip preferences, required fields, invalid clock input and multi-city chronology. The existing TMC picker tests and full suite pass. Browser visual verification was attempted, but the preview tool could not connect to the local server (ERR_CONNECTION_TIMED_OUT).
 
-## TMC fulfillment entry
+## External bookings
 
-TMC can enter final quoted PHP base fare, taxes, additional baggage charges, consultant name, PNR and ticket number. Empty amounts use selected schedule fares; empty references auto-generate. Amounts apply to the entire booking, across all travelers and legs. The cloud RPC validates these fields and preserves approval, seat locking, unique references, atomic rollback and manager-controlled billing allocation. No additional baggage means the baggage-charge field stays unavailable with an explanation.
-
-The panel explains missing/loading/error inventory and requires a matching future flight for every leg. The linked database contains no MNL–SIN/SIN–MNL schedules, so the illustrated November 22/24 request needs corresponding inventory added through Flight Operations before issuance. No flights or tickets were fabricated. See **TMC-FULFILLMENT-FIX.md** for verification and deployment details.
-
-## Role-specific dashboards and workflow
-
-See **ROLE-WORKFLOWS.md** for the implemented role access, distinct dashboard content, approved booking budgets, correction/resubmission, inline TMC flight sourcing and atomic rebooking. The shared Unilever visual design, themes and module transitions apply to all roles. Only Requestors create or revise their own requests; Admin validates intake; the assigned Manager authorizes business need and total budget; TMC sources/tickets flights and reconciles signed billing adjustments. Shared flight search/status remains available for reference.
-
-The sixth migration is deployed. Existing tickets are retained; one unticketed approval returned for a Manager budget review. Final fares above an approved limit require a reviewed TMC quote. Revised itineraries repeat Admin/Manager review while existing tickets stay held. Prior paid amounts are credited when replacements are reconciled, and audit snapshots preserve earlier details. 232 application tests, 47 isolated SQL scenarios and migration-preservation checks pass. Windows browser visual verification remains blocked by URL identification. Push the frontend source to main to publish the new screens.
+Use migration 202612180001_admin_only.sql after the six earlier migrations. See ROLE-WORKFLOWS.md for current permissions and handoff steps.
 
 ## Account menu
 
