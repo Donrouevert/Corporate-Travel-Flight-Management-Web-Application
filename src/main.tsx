@@ -31,6 +31,10 @@ class ErrorBoundary extends Component<{children:ReactNode},{error:Error|null}> {
 }
 async function start() {
   const root=ReactDOM.createRoot(document.getElementById('root')!);
+  if(location.pathname==='/external/booking'){
+    const {AgencyPage}=await import('./features/bookings/Agency');
+    cancelReloadAnimation();root.render(<QueryClientProvider client={query}><AgencyPage/></QueryClientProvider>);return;
+  }
   root.render(<WorkspaceSkeleton/>);
   try { if(!cloudMode)await seedDatabase(); root.render(<React.StrictMode><ErrorBoundary><QueryClientProvider client={query}><AuthProvider><SocketProvider><BrowserRouter><Suspense fallback={<WorkspaceSkeleton/>}><Routes><Route element={<AppShell/>}><Route path="/dashboard" element={<RoleDashboard/>}/><Route path="/flight-status" element={<Navigate to="/flights/search?view=status" replace/>}/><Route path="/flights/search" element={<FlightSearch/>}/><Route path="/bookings/new" element={<RoleGate roles={["REQUESTOR"]}><BookingWizard/></RoleGate>}/><Route path="/bookings/:id/edit" element={<RoleGate roles={["REQUESTOR"]}><RequestRevision/></RoleGate>}/><Route path="/bookings/:id/rebook" element={<RoleGate roles={["REQUESTOR"]}><RequestRevision/></RoleGate>}/><Route path="/bookings" element={<Bookings/>}/><Route path="/bookings/:id" element={<RequestDetail/>}/><Route path="/payments" element={<RoleGate roles={["ADMIN"]}><Payments/></RoleGate>}/><Route path="*" element={<Navigate to="/dashboard" replace/>}/></Route></Routes></Suspense></BrowserRouter><ThemeToaster/></SocketProvider></AuthProvider></QueryClientProvider></ErrorBoundary></React.StrictMode>); }
   catch(error){cancelReloadAnimation();root.render(<div className="startup-error"><h1>Browser storage is unavailable</h1><p>{error instanceof Error?error.message:'Please enable IndexedDB for this site, then reload.'}</p><button className="btn btn-primary" onClick={()=>window.location.reload()}>Try again</button></div>);}

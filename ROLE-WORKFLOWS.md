@@ -8,11 +8,13 @@ Admin reviews the business purpose, employee details, policy and cost center. Th
 
 1. Open External bookings and copy the quotation request. Review it and send it manually from your work email. It contains itinerary details without contact information or budget.
 2. Compare the agency quote with the approved limit before authorizing booking externally. Request a cheaper quote or return the trip to the employee for revision and a new decision.
-3. Record the agency, confirmed flight details, PNR, ticket number and charges. The system accepts a single booking reference and ticket number per request. It records the first departure and last arrival in Philippine time.
-4. Reconcile charges in Billing. No payment or email is sent by this app.
+3. After agreeing on the fare, create a link and copy it before leaving the page. Email it privately to the designated consultant. The link grants access without sign-in for 48 hours or one submission. Revoke it if misdirected.
+4. The agency submits one booking reference and ticket number, the itinerary, charges and two PDF files up to 2 MiB each. Only the first departure and last arrival are recorded. A successful submission closes the link.
+5. Use Refresh submission. Download and check both PDFs, verify the itinerary and charges against the agency confirmation, and confirm the booking. To replace an incorrect submission, discard it and create a fresh link. Only the verified ticket is downloadable by the employee. The invoice remains Admin-only. Documents are stored in a private Supabase PostgreSQL table. PDF format checks do not scan for malware.
+6. Reconcile charges in Billing. No payment or email is sent by this app.
 
 The system does not issue tickets, verify references with an airline, or reserve inventory. Historical records retain their original actor IDs. Existing MANAGER and TMC accounts have no travel workspace or travel data access. Earlier PENDING_APPROVAL requests return to Admin review. APPROVED_FOR_TMC is the internal name of the external booking queue.
 
 ## Release
 
-Apply migrations in order through 202612180001_admin_only.sql and release the matching frontend. Older workflow documents describe earlier releases. To test without production data, run node supabase/tests/admin-only.mjs with PGlite installed or PGLITE_TEST_MODULE set to its module URL.
+Apply migrations in order through 202612180003_agency.sql and release the matching frontend. Older workflow documents describe earlier releases. To test without production data, run node supabase/tests/agency.mjs with PGlite installed or PGLITE_TEST_MODULE set to its module URL.

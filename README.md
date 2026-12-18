@@ -118,7 +118,7 @@ Five integration tests verify serialized request dates/times, independent round-
 
 ## External bookings
 
-Use migration 202612180001_admin_only.sql after the six earlier migrations. See ROLE-WORKFLOWS.md for current permissions and handoff steps.
+Apply all migrations through 202612180003_agency.sql. The external link requires cloud mode. Local demo mode retains manual entry. See ROLE-WORKFLOWS.md for current permissions and handoff steps.
 
 ## Account menu
 
