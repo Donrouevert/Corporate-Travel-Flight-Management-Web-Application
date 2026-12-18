@@ -26,11 +26,14 @@ export function ConfirmationForm({budget,excess,external=false,busy,onSave}:{bud
    onSave({tmcTravelConsultant:get('agency'),bookingReferencePnr:get('pnr').toUpperCase(),ticketNumber:get('ticket'),airline:get('airline'),flightNumber:get('flight'),departureTimestamp,arrivalTimestamp,...amounts},data);
  }
  return <form className="card approval-panel" onSubmit={submit}>
+ {external&&<h2>Booking details</h2>}
  {Object.entries({agency:'External agency / consultant',pnr:'PNR (6 letters or digits)',ticket:'Ticket number',airline:'Airline(s)',flight:'Flight number(s)'}).map(([name,label])=><Input key={name} name={name} label={label} required pattern={name==='pnr'?'[A-Za-z0-9]{6}':undefined}/>)}
+ {external&&<h2>Flight schedule</h2>}
  <FlightDateRangePicker label="First departure date" required departure={depart} onChange={date=>{setDepart(date);if(!date||arrive<date)setArrive('');}}/>
  <FlightTimeRangePicker label="Departure" confirmed single required from={start} until="" onChange={setStart}/>
  <FlightDateRangePicker label="Final arrival date" required departure={arrive} minDate={depart||today()} onChange={setArrive}/>
  <FlightTimeRangePicker label="Arrival" confirmed single required from={end} until="" onChange={setEnd}/>
+ {external&&<h2>Charges</h2>}
  {(['base','tax','bag'] as const).map(name=><Input key={name} name={name} type="number" min="0" step="0.01"
    label={{base:'Base fare',tax:'Taxes and fees',bag:'Excess baggage'}[name]+' (PHP)'}
    disabled={name==='bag'&&kg<=0} required={name!=='bag'||kg>0}
@@ -40,7 +43,7 @@ export function ConfirmationForm({budget,excess,external=false,busy,onSave}:{bud
  <div><span>Total charges</span><b>{invalid?'—':php(total/100)}</b></div>
  {!external&&<div><span>{balance<0?'Over budget':'Remaining budget'}</span><b>{invalid?'—':php(Math.abs(balance)/100)}</b></div>}
  </div>
- {external&&<><Input type="file" name="ticketFile" accept="application/pdf" required label="E-ticket PDF (up to 2 MB)"/><Input type="file" name="invoiceFile" accept="application/pdf" required label="Invoice PDF (up to 2 MB)"/></>}
+ {external&&<><h2>Documents</h2><Input type="file" name="ticketFile" accept="application/pdf" required label="E-ticket PDF (up to 2 MB)"/><Input type="file" name="invoiceFile" accept="application/pdf" required label="Invoice PDF (up to 2 MB)"/></>}
  {problem&&<p role="alert" className="validation-errors">{problem}</p>}
  <button className="btn btn-primary" disabled={!complete||!!problem||busy}>{external?'Submit for Admin review':'Record confirmed ticket'}</button>
  </form>;

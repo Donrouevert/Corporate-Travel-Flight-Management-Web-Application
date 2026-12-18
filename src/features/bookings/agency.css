@@ -1,0 +1,67 @@
+main.agency-page {
+  max-width: none;
+  min-height: 100dvh;
+  padding: clamp(16px, 2.5vw, 48px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 18px;
+}
+.agency-heading, .agency-trip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+}
+.agency-heading h1 { font-size: clamp(23px, 2vw, 34px); line-height: 1.2; }
+.agency-heading img { width: 142px; }
+[data-theme="dark"] .agency-heading img { filter: brightness(0) invert(1); }
+.agency-trip {
+  background: #14213d;
+  color: #fff;
+  padding: 16px 22px;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.agency-trip strong { color: #ffb531; }
+.agency-page p { margin: 0; font-size: 14px; line-height: 1.55; }
+.agency-page .approval-panel {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: start;
+  padding: clamp(16px, 2vw, 32px);
+  gap: 18px clamp(12px, 1.5vw, 28px);
+}
+.agency-page .approval-panel > * { grid-column: 1 / -1; min-width: 0; }
+.agency-page .approval-panel h2 { font-size: 17px; font-weight: 700; }
+.agency-page .approval-panel h2:not(:first-child) {
+  border-top: 1px solid #8299b342;
+  padding-top: 20px;
+}
+.agency-page .approval-panel > .field { grid-column: span 4; font-size: 13px; }
+.agency-page .approval-panel > .field:has(:where(input[name="airline"],input[name="flight"],input[type="file"])) { grid-column: span 6; }
+.agency-page .approval-panel input { width: 100%; min-width: 0; min-height: 44px; font-size: 14px; }
+.agency-page .approval-panel input[type="file"] { padding: 10px; height: auto; }
+.agency-page input::file-selector-button { color: inherit; font-weight: 700; margin-right: 12px; cursor: pointer; }
+.agency-page .approval-panel > :is(.date-range-triggers,.flight-time-range.is-single) {
+  grid-column: span 3;
+  width: 100%;
+  max-width: none;
+}
+.agency-page .flight-time-range.is-single .time-range-triggers { grid-template-columns: minmax(0, 1fr); width: 100%; }
+.agency-page .approval-panel :is(.date-trigger,.time-trigger) { width: 100%; min-height: 68px; }
+.agency-page .approval-panel .time-trigger b { font-size: 12px; font-weight: 700; color: inherit; }
+.agency-page .approval-panel > .btn { justify-self: end; width: auto; min-height: 44px; padding-inline: 28px; }
+@media (max-width: 1050px) {
+  .agency-page .approval-panel > :is(.date-range-triggers,.flight-time-range.is-single) { grid-column: span 6; }
+}
+@media (max-width: 760px) {
+  .agency-page .approval-panel { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+  .agency-page .approval-panel > .field { grid-column: 1 / -1; }
+  .agency-page .approval-panel > :is(.date-range-triggers,.flight-time-range.is-single) { grid-column: span 1; }
+  .agency-page .approval-panel > .btn { width: 100%; }
+}
+@media (max-width: 510px) {
+  .agency-page .approval-panel { grid-template-columns: minmax(0, 1fr); }
+  .agency-heading { flex-direction: column; align-items: start; }
+}

@@ -1,3 +1,4 @@
+import './agency.css';
 import {useState} from 'react';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {supabase} from '../../lib/supabase';
@@ -34,14 +35,15 @@ export function AgencyPage(){
    return rpc('agency_portal',{secret,details_in:details,ticket_pdf,invoice_pdf});
  },onSuccess:()=>history.replaceState(null,'',location.pathname)});
  const trip=query.data;
- return <main style={{maxWidth:660,margin:'3vh auto',padding:18}}>
+ return <main className="agency-page">
+ <header className="agency-heading">
  <img width="145" src="/brand/unilever-wordmark.svg" alt="Unilever"/>
- <h1>Agency booking confirmation</h1>
+ <h1>Agency booking confirmation</h1></header>
  {submit.isSuccess?<section className="card" style={{padding:24}}><h2>Submitted for Admin review</h2><p>This link is now closed. You can close this window.</p></section>:
  query.error?<p role="alert">{query.error.message}</p>:!trip?<p>Checking link…</p>:<>
- <p>{trip.ref} · {trip.count} traveler(s) · {trip.cabin}</p>
+ <section className="agency-trip"><strong>{trip.ref}</strong><span>{trip.count} {Number(trip.count)===1?'traveler':'travelers'} · {trip.cabin}</span>
  {trip.legs.map((l:{origin:string;destination:string;date:string},idx:number)=><p key={idx}><b>{l.origin} → {l.destination}</b> · {l.date}</p>)}
- <p>Enter confirmed flights and PHP charges for all travelers and legs. Times are in Philippine time. Submit once, after checking both PDFs.</p>
+ </section><p>Enter confirmed flights and PHP charges for all travelers and legs. Use Philippine time and check both PDFs before submitting.</p>
  <ConfirmationForm external excess={trip.kg} busy={submit.isPending} onSave={(details,files)=>submit.mutate({details,files})}/>
  {submit.isPending&&<p role="status">Uploading documents…</p>}
  {submit.error&&<p role="alert">{submit.error.message}</p>}</>}
