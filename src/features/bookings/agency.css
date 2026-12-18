@@ -65,3 +65,26 @@ main.agency-page {
   .agency-page .approval-panel { grid-template-columns: minmax(0, 1fr); }
   .agency-heading { flex-direction: column; align-items: start; }
 }
+
+.agency-link-row {
+ display: flex;
+ gap: 8px;
+ align-items: center;
+ min-width: 0;
+}
+.agency-link-row a {
+ flex: 1;
+ min-width: 0;
+ padding: 11px 12px;
+ border-radius: 7px;
+ overflow: hidden;
+ text-overflow: ellipsis;
+ white-space: nowrap;
+ user-select: all;
+ background: #e8f0ff;
+ color: #1744b3;
+ text-decoration: underline;
+ text-underline-offset: 3px;
+}
+.agency-link-row .btn { width: auto; flex: none; }
+[data-theme="dark"] .agency-link-row a { background: #223d69; color: #c1deff; }

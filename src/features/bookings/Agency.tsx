@@ -67,14 +67,32 @@ export function VerifiedFiles({request:r,admin}:{request:TravelRequest;admin:boo
  return data?<Files id={data} admin={admin}/>:null;
 }
 
+export function AgencyLink({url,reference}:{url:string;reference:string}){
+ const [copy,setCopy]=useState('Copy');
+ async function copyLink(){
+   try{await navigator.clipboard.writeText(url);setCopy('Copied')}
+   catch{setCopy('Select and copy')}
+ }
+ const subject='Booking confirmation for '+reference;
+ const body='Please submit the confirmed flight details, e-ticket and invoice for '+reference+' using this private link. It expires 48 hours after creation and accepts one submission. Please do not forward it.\r\n\r\n'+url;
+ return <>
+ <div className="agency-link-row">
+ <a href={url} target="_blank" rel="noreferrer" aria-label="Private submission link">{url}</a>
+ <button className="btn" type="button" onClick={copyLink} aria-live="polite">{copy}</button>
+ </div>
+ <a className="btn btn-primary" href={'mailto:?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body)}>Email link to TMC</a>
+ <small>Review the recipient and send from your email app.</small>
+ </>;
+}
+
 export function AgencyAdmin({request:r}:{request:TravelRequest}){
- const client=useQueryClient(),[url,setUrl]=useState(''),[copied,setCopied]=useState(false);
+ const client=useQueryClient(),[url,setUrl]=useState('');
  const key=['agency-status',r.id,r.revision];
- const query=useQuery({queryKey:key,queryFn:()=>rpc('agency_manage',{rid:r.id,action:'status'}),refetchOnWindowFocus:'always'});
+ const query=useQuery({queryKey:key,queryFn:()=>rpc('agency_manage',{rid:r.id,action:'status'}),refetchOnWindowFocus:'always',refetchOnMount:'always',refetchInterval:q=>q.state.data?.id&&!q.state.data?.submitted?30000:false});
  const state=query.data,d:Confirmation|undefined=state?.details;
  const update=useMutation({mutationFn:(action:string)=>rpc('agency_manage',{rid:r.id,action,expected:state?.id??null}),
  onSuccess:async(result,action)=>{
-   setUrl(result.token?location.origin+'/external/booking#'+result.token:'');setCopied(false);
+   setUrl(result.token?location.origin+'/external/booking#'+result.token:'');
    if(action==='confirm')await client.invalidateQueries({queryKey:['requests']});
    else await query.refetch();
  }});
@@ -95,8 +113,8 @@ export function AgencyAdmin({request:r}:{request:TravelRequest}){
  <p>After agreeing the fare, create a single-use link for the agency. It expires in 48 hours.</p>{action('invite','Create agency link')}
  </>:<>
  <p>Awaiting submission until {pht(state.expires)}. Share privately with the agency by email. Anyone with the link can submit once.</p>
- {url?<><textarea aria-label="Private submission link" readOnly value={url} onFocus={e=>e.target.select()}/><button className="btn" type="button" onClick={async()=>{try{await navigator.clipboard.writeText(url);setCopied(true)}catch{setCopied(false)}}}>{copied?'Copied':'Copy private link'}</button></>:<p>Lost the link? Revoke it and create another.</p>}
+ {url?<AgencyLink url={url} reference={r.reference}/>:<p>Lost the link? Revoke it and create another.</p>}
  {action('revoke','Revoke link')}</>}
- <button type="button" className="btn" disabled={busy} onClick={()=>void query.refetch()}>Refresh submission</button>
+ {query.error&&<button type="button" className="btn" disabled={busy} onClick={()=>void query.refetch()}>Retry connection</button>}
  {update.error&&<p role="alert">{update.error.message}</p>}</>;
 }

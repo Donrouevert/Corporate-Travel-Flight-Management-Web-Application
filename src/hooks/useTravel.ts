@@ -7,7 +7,7 @@ import { displayName, displayRequestNames } from '../lib/identity';
 import type { TravelRequest } from '../types/travel';
 export const useRequests = () => {const {user}=useAuth();return useQuery({ queryKey: ['requests',user.authId??user.employeeId,user.role], queryFn: async () => (await repository.listRequests()).map(displayRequestNames).map(r=>r.status==='PENDING_APPROVAL'?{...r,status:'PENDING_ADMIN' as const}:r).filter(r=>user.role==='REQUESTOR'?r.requestor.employeeId===user.employeeId:user.role==='ADMIN') });};
 export const useFlights = () => useQuery({ queryKey: ['flights'], queryFn: () => repository.listFlights() });
-export const useEvents = () => useQuery({ queryKey: ['events'], queryFn: async () => (await repository.listEvents()).map(event=>({...event,message:displayName(event.message)})) });
+export const useEvents = () => {const {user,cloud}=useAuth();return useQuery({ queryKey: ['events',user.authId??user.employeeId,user.role],refetchInterval:cloud&&user.role==='ADMIN'?30000:false, queryFn: async () => (await repository.listEvents()).map(event=>({...event,message:displayName(event.message)})) });};
 export function useTravelMutation<T, R>(fn: (input: T) => Promise<R>, message: string, optimistic?: (old: TravelRequest[], input: T) => TravelRequest[]) {
   const query = useQueryClient(), socket = useSocket();
   return useMutation({ mutationFn: fn,

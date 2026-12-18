@@ -1,7 +1,7 @@
 import {it,expect,vi,afterEach} from 'vitest';
-import {render,screen,cleanup} from '@testing-library/react';
+import {render,screen,cleanup,fireEvent} from '@testing-library/react';
 import {QueryClientProvider,QueryClient} from '@tanstack/react-query';
-import {AgencyPage} from '../features/bookings/Agency';
+import {AgencyPage,AgencyLink} from '../features/bookings/Agency';
 const rpc=vi.hoisted(()=>vi.fn());
 vi.mock('../lib/supabase',()=>({supabase:{rpc}}));
 afterEach(()=>{cleanup();vi.clearAllMocks();history.replaceState(null,'','/')});
@@ -22,4 +22,18 @@ it('shows a scoped itinerary, requires both documents and hides internal budget 
  expect(screen.getByLabelText(/Invoice PDF/)).toBeRequired();
  expect(screen.queryByText('Remaining budget')).toBeNull();
  expect(screen.getByRole('button',{name:'Submit for Admin review'})).toBeDisabled();
+});
+
+it('renders a noneditable link and copies the entire private URL',async()=>{
+ const url='https://example.org/external/booking#'+'b'.repeat(64);
+ const writeText=vi.fn().mockResolvedValue(undefined);
+ Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText}});
+ render(<AgencyLink url={url} reference="TR-1"/>);
+ expect(screen.queryByRole('textbox')).toBeNull();
+ expect(screen.getByRole('link',{name:'Private submission link'})).toHaveAttribute('href',url);
+ fireEvent.click(screen.getByRole('button',{name:'Copy'}));
+ expect(await screen.findByText('Copied')).toBeInTheDocument();
+ expect(writeText).toHaveBeenCalledWith(url);
+ const mail=new URL(screen.getByRole('link',{name:'Email link to TMC'}).getAttribute('href')!);
+ expect(mail.searchParams.get('body')).toContain(url);
 });
