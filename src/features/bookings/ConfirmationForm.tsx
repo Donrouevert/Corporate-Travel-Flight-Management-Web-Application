@@ -1,10 +1,12 @@
 import {useState,type FormEvent} from 'react';
 import {FlightDateRangePicker} from '../flights/FlightDateRangePicker';
 import {FlightTimeRangePicker} from '../flights/FlightTimeRangePicker';
-import {Input} from '../../components/ui';
+import {airlines} from '../../types/travel';
+import {Input,Select} from '../../components/ui';
 import {php,today} from '../../lib/format';
 import {validateTicketOverrides,type Confirmation} from '../../lib/ticketing';
 export function ConfirmationForm({budget,excess,external=false,busy,onSave}:{budget?:number;excess:number;external?:boolean;busy:boolean;onSave:(details:Confirmation,data:FormData)=>void}){
+ const [carrier,setCarrier]=useState('');
  const [depart,setDepart]=useState(''),[arrive,setArrive]=useState('');
  const [start,setStart]=useState(''),[end,setEnd]=useState('');
  const [charges,setCharges]=useState({base:'',tax:'0',bag:'0'});
@@ -27,7 +29,13 @@ export function ConfirmationForm({budget,excess,external=false,busy,onSave}:{bud
  }
  return <form className="card approval-panel" onSubmit={submit}>
  {external&&<h2>Booking details</h2>}
- {Object.entries({agency:'External agency / consultant',pnr:'PNR (6 letters or digits)',ticket:'Ticket number',airline:'Airline(s)',flight:'Flight number(s)'}).map(([name,label])=><Input key={name} name={name} label={label} required pattern={name==='pnr'?'[A-Za-z0-9]{6}':undefined}/>)}
+ {Object.entries({agency:'External agency / consultant',pnr:'PNR (6 letters or digits)',ticket:'Ticket number'}).map(([name,label])=><Input key={name} name={name} label={label} required pattern={name==='pnr'?'[A-Za-z0-9]{6}':undefined}/>)}
+ <div className="agency-carrier">
+   <Select label="Airline" name={carrier==='other'?undefined:'airline'} required value={carrier} onChange={e=>setCarrier(e.target.value)}
+     options={[{value:'',label:'Select airline'},...airlines.map(value=>({value,label:value})),{value:'other',label:'Other / multiple airlines'}]}/>
+   {carrier==='other'&&<Input label="Airline names" name="airline" required/>}
+ </div>
+ <Input label="Flight number(s)" name="flight" required/>
  {external&&<h2>Flight schedule</h2>}
  <FlightDateRangePicker label="First departure date" required departure={depart} onChange={date=>{setDepart(date);if(!date||arrive<date)setArrive('');}}/>
  <FlightTimeRangePicker label="Departure" confirmed single required from={start} until="" onChange={setStart}/>

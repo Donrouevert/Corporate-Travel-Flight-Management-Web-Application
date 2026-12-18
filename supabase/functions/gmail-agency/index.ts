@@ -1,3 +1,4 @@
+import {bookingEmail} from './email.ts';
 import {createClient} from 'npm:@supabase/supabase-js@2';
 const origin='https://unilever-travel-ph.vercel.app';
 const redirect_uri=origin+'/gmail/callback';
@@ -52,7 +53,10 @@ Deno.serve(async req=>{
  if(error)return reply({error:error.message.includes('30 seconds')?'Wait 30 seconds before resending.':'Check the active link and Gmail connection.'},400);
  const auth=await google({grant_type:'refresh_token',refresh_token:await crypt(user.id,data.encrypted,false)});
  if(!auth?.access_token)return reply({error:'Reconnect Gmail and try again.'},400);
- const message=['To: '+to,'Subject: Booking confirmation for '+String(data.reference).replace(/[^a-z0-9-]/gi,''),'MIME-Version: 1.0','Content-Type: text/plain; charset=UTF-8','','Please submit the confirmed flight details, e-ticket and invoice using this private, single-use link:',origin+'/external/booking#'+token,'','Expires '+new Date(data.expires).toUTCString()+'. Do not forward this link.'].join('\r\n');
+ const portal=createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_ANON_KEY')!,{auth:{persistSession:false}});
+ const {data:trip,error:tripError}=await portal.rpc('agency_portal',{secret:token});
+ if(tripError||trip?.ref!==data.reference)return reply({error:'Unable to verify the booking summary. Check the active link.'},400);
+ const message=bookingEmail(to,origin+'/external/booking#'+token,data.expires,trip);
  const sent=await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send',{method:'POST',headers:{Authorization:'Bearer '+auth.access_token,'Content-Type':'application/json'},body:JSON.stringify({raw:base64url(enc.encode(message))})});
  return sent.ok?reply({ok:true}):reply({error:'Gmail rejected the message. Check the sending account.'},400);
  }catch{return reply({error:'Gmail request failed. Check Sent before retrying.'},500)}
