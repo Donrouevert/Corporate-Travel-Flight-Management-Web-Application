@@ -11,9 +11,13 @@ it('only sends the active link after recipient confirmation',async()=>{
  const send=await screen.findByRole('button',{name:'Send to TMC'});
  expect(send).toBeDisabled();
  fireEvent.change(screen.getByLabelText('TMC email address'),{target:{value:'agency@example.org'}});
- const confirm=vi.spyOn(window,'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
- fireEvent.click(send);expect(invoke).toHaveBeenCalledTimes(1);
- fireEvent.click(send);expect(await screen.findByText(/Gmail accepted/)).toBeInTheDocument();
+ fireEvent.click(send);
+ expect(await screen.findByRole('dialog')).toHaveTextContent('agency@example.org');
+ fireEvent.click(screen.getByText('Cancel'));
+ expect(invoke).toHaveBeenCalledTimes(1);
+ fireEvent.click(send);
+ fireEvent.click(await screen.findByRole('button',{name:'Send email'}));
+ expect(await screen.findByText(/Gmail accepted/)).toBeInTheDocument();
  expect(invoke).toHaveBeenLastCalledWith('gmail-agency',{body:{action:'send',to:'agency@example.org',token}});
- confirm.mockRestore();
+
 });

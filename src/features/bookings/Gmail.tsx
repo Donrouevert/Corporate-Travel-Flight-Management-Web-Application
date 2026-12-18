@@ -1,3 +1,5 @@
+import {Modal} from '../../components/ui';
+import {Mail,Send} from 'lucide-react';
 import {useEffect,useRef,useState} from 'react';
 import {useQuery} from '@tanstack/react-query';
 import {supabase} from '../../lib/supabase';
@@ -28,6 +30,7 @@ export function GmailCallback(){
 export function GmailControls({url}:{url?:string}){
  const status=useQuery({queryKey:['agency-gmail'],queryFn:()=>call('status'),retry:false});
  const [to,setTo]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
+ const [review,setReview]=useState(false);
  const cleanup=useRef(()=>{});
  useEffect(()=>()=>cleanup.current(),[]);
  async function run(task:()=>Promise<void>){
@@ -57,14 +60,30 @@ export function GmailControls({url}:{url?:string}){
  if(!status.data)return <p>{status.error?'Gmail connection unavailable. You can still share a link manually.':'Checking Gmail…'}</p>;
  return <>
  {status.data.connected?<><strong>Gmail connected</strong>
- {url&&<><label className="field">TMC email address<input type="email" autoComplete="off" value={to} disabled={busy} onChange={e=>{setMessage('');setTo(e.target.value)}}/></label>
+ {url&&<><label className="field">TMC email address<input type="email" maxLength={254} autoComplete="off" value={to} disabled={busy} onChange={e=>{setMessage('');setTo(e.target.value)}}/></label>
  <button className="btn btn-primary" type="button" disabled={busy||!to.trim()} onClick={()=>{
-   const recipient=to.trim();
-   if(window.confirm('Send this private booking link to '+recipient+'?'))void run(async()=>{
-     await call('send',{to:recipient,token:new URL(url).hash.slice(1)});
-     setMessage('Gmail accepted the message for '+recipient+'.');
-   });
- }}>Send to TMC</button></>}
+   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to.trim())){
+     setMessage('Enter a valid TMC email address.');
+     return;
+   }
+   setMessage('');
+   setReview(true);
+ }}>Send to TMC</button>
+ <Modal open={review} onOpenChange={setReview} title="Send booking link?"
+   description="Check the recipient before sending. Anyone with this private link can submit booking details once.">
+   <div className="agency-recipient"><Mail size={20} aria-hidden="true"/><div>TMC recipient<strong>{to.trim()}</strong></div></div>
+   <div className="modal-actions">
+     <button type="button" className="btn" onClick={()=>setReview(false)}>Cancel</button>
+     <button type="button" className="btn btn-primary" disabled={busy||!review} onClick={()=>{
+       const recipient=to.trim();
+       setReview(false);
+       void run(async()=>{
+         await call('send',{to:recipient,token:new URL(url).hash.slice(1)});
+         setMessage('Gmail accepted the message for '+recipient+'.');
+       });
+     }}><Send size={16} aria-hidden="true"/>Send email</button>
+   </div>
+ </Modal></>}
  <button type="button" className="btn" disabled={busy} onClick={()=>void run(async()=>{await call('disconnect');await status.refetch()})}>Disconnect Gmail</button>
  </>:<button type="button" className="btn" disabled={busy} onClick={connect}>Connect Gmail</button>}
  {busy&&<p role="status">Waiting for Gmail…</p>}

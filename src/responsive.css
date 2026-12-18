@@ -231,3 +231,14 @@ main { width: 100%; }
  .sidebar>.brand{height:var(--workspace-header-height);min-height:var(--workspace-header-height);flex-shrink:0;padding-top:0;padding-bottom:0;margin-bottom:32px;}
  .sidebar .brand-symbol{height:45px;}
 }
+
+.modal:has(.agency-recipient) { width: min(460px, calc(100vw - 28px)); }
+.agency-recipient { display:flex; align-items:center; gap:14px; margin:20px; padding:16px; border:1px solid var(--border); border-radius:10px; color:var(--muted); font-size:12px; }
+.agency-recipient svg { flex:none; }
+.agency-recipient strong { display:block; margin-top:4px; font-size:15px; color:var(--ink, inherit); overflow-wrap:anywhere; }
+@media (prefers-reduced-motion: no-preference) {
+  .modal-backdrop { transition: opacity 160ms ease; }
+  .modal { transition: opacity 160ms ease, transform 200ms cubic-bezier(.2,.8,.2,1); }
+  .modal-backdrop:is([data-starting-style],[data-ending-style]) { opacity:0; }
+  .modal:is([data-starting-style],[data-ending-style]) { opacity:0; transform:translate(-50%,calc(-50% + 10px)) scale(.97); }
+}
