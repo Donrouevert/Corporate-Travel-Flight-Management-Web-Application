@@ -4,14 +4,14 @@ import { Clock3 } from 'lucide-react';
 import { ClockFace, type ClockPart } from './ClockFace';
 import './flight-search.css';
 import './clock-time-picker.css';
-interface Props { label: 'Departure' | 'Return'; from: string; until: string; single?: boolean; required?: boolean; onChange: (from: string, until: string) => void; }
+interface Props { label: 'Departure' | 'Return' | 'Arrival'; confirmed?:boolean; from: string; until: string; single?: boolean; required?: boolean; onChange: (from: string, until: string) => void; }
 const pad = (value: number | string) => String(value).padStart(2, '0');
 const parts = (time: string) => ({ hour: time.split(':')[0] || '00', minute: time.split(':')[1] || '00' });
 const validPart = (part: ClockPart, value: string) => /^\d{1,2}$/.test(value) && Number(value) <= (part === 'hour' ? 23 : 59);
-export function FlightTimeRangePicker({ label, from, until, single=false, required=false, onChange }: Props) {
+export function FlightTimeRangePicker({ label, confirmed, from, until, single=false, required=false, onChange }: Props) {
   const requiredId=useId();
   const fields:('from'|'until')[]=single?['from']:['from','until'];
-  const preferenceLabel='Preferred '+label.toLowerCase()+' time (PHT)';
+  const preferenceLabel=(confirmed?label:'Preferred '+label.toLowerCase())+' time (PHT)';
   const [open, setOpen] = useState(false), [active, setActive] = useState<'from' | 'until'>('from');
   const [draft, setDraft] = useState({ from, until }), [mode, setMode] = useState<ClockPart>('hour');
   const [text, setText] = useState(parts(from));

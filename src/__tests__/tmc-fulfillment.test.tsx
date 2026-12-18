@@ -20,5 +20,19 @@ it('prepares a quote for both legs without automatically sending or recording an
 it('requires agency references and explicit flight details',()=>{
  setup();const form=screen.getByRole('button',{name:'Record confirmed ticket'}).closest('form')!;
  expect(form.checkValidity()).toBe(false);
- for(const name of ['pnr','ticket','flight','depart','arrive','airline','agency','base'])expect(form.querySelector('[name='+name+']')).toBeRequired();
+ for(const name of ['pnr','ticket','flight','airline','agency','base'])expect(form.querySelector('[name='+name+']')).toBeRequired();
+});
+it('shows the balance and prevents unsupported baggage fees',()=>{
+ setup();fireEvent.change(screen.getByLabelText(/Base fare/),{target:{value:'1250'}});
+ fireEvent.change(screen.getByLabelText(/Taxes and fees/),{target:{value:'1250'}});
+ expect(screen.getByLabelText(/Excess baggage/)).toBeDisabled();
+ expect(screen.getByText(php(147500))).toBeInTheDocument();
+ fireEvent.change(screen.getByLabelText(/Base fare/),{target:{value:'148750.01'}});
+ expect(screen.getByRole('alert')).toHaveTextContent('Over budget by');
+});
+it('uses the PHT calendar and disables yesterday',async()=>{
+ setup();fireEvent.click(screen.getByRole('button',{name:/^First departure date:/}));
+ const popup=await screen.findByRole('dialog');
+ expect(within(popup).getByRole('button',{name:'14 Nov 2026'})).toBeDisabled();
+ expect(within(popup).getByRole('button',{name:'15 Nov 2026'})).toBeEnabled();
 });

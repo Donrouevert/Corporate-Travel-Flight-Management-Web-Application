@@ -1,3 +1,4 @@
+import {today} from './format';
 export interface TicketOverrides {
  baseFare?:number; taxesAndFees?:number; baggageFee?:number;
  bookingReferencePnr?:string; ticketNumber?:string; tmcTravelConsultant?:string;
@@ -24,5 +25,7 @@ export function checkConfirmation(d:Confirmation,kg:number){
  const error=validateTicketOverrides(d,kg)[0];
  if(error)throw new Error(error);
  if(![d.tmcTravelConsultant,d.bookingReferencePnr,d.ticketNumber,d.airline,d.flightNumber].every(x=>x?.trim()))throw new Error('Enter the external agency and confirmed flight and ticket details.');
+ const day=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Manila',year:'numeric',month:'2-digit',day:'2-digit'});
+ if(Number.isFinite(Date.parse(d.departureTimestamp))&&day.format(new Date(d.departureTimestamp))<today())throw new Error('Departure cannot be before today in Manila.');
  if(!(Date.parse(d.arrivalTimestamp)>Date.parse(d.departureTimestamp)))throw new Error('Arrival must follow departure.');
 }

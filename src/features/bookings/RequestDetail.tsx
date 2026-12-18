@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { FlightEditor,scheduleForRequest } from '../admin/ScheduleEditor';
+import {FlightDateRangePicker} from '../flights/FlightDateRangePicker';
+import {FlightTimeRangePicker} from '../flights/FlightTimeRangePicker';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, LockKeyhole, Plane, Printer, ShieldAlert, Ticket, X } from 'lucide-react';
@@ -44,13 +45,28 @@ export function TicketPanel({request:r}:{request:TravelRequest;compact?:boolean}
  const {user}=useAuth(),[copied,setCopied]=useState(false);
  const save=useTravelMutation((d:import('../../lib/ticketing').Confirmation)=>repository.recordExternal(r.id,user,d),'External ticket recorded');
  const b=r.tripDetails;
+ const [depart,setDepart]=useState(''),[arrive,setArrive]=useState('');
+ const [start,setStart]=useState(''),[end,setEnd]=useState('');
+ const [charges,setCharges]=useState({base:'',tax:'0',bag:'0'});
+ const kg=r.flightRequirements.excessBaggageKg??0;
+ const amounts={baseFare:Number(charges.base),taxesAndFees:Number(charges.tax),baggageFee:kg>0?Number(charges.bag):0};
+ const invalid=validateTicketOverrides(amounts,kg)[0];
+ const total=[amounts.baseFare,amounts.taxesAndFees,amounts.baggageFee].reduce((sum,n)=>sum+Math.round(n*100),0);
+ const balance=Math.round((r.approvedBudgetPhp??0)*100)-total;
+ const departureTimestamp=depart+'T'+start+':00+08:00',arrivalTimestamp=arrive+'T'+end+':00+08:00';
+ const complete=depart&&arrive&&start&&end&&charges.base&&charges.tax&&(kg<=0||charges.bag);
+ const problem=invalid||(r.approvedBudgetPhp==null?'An approved budget is required.':
+   balance<0?'Over budget by '+php(-balance/100)+'. Request a lower quote or return for revision.':
+   depart&&depart<today()?'Departure cannot be before today in Manila.':
+   depart&&arrive&&start&&end&&arrivalTimestamp<=departureTimestamp?'Arrival must be later than departure.':'');
  const [note,setNote]=useState('');
  const revise=useTravelMutation(()=>repository.returnForCorrection(r.id,user,note),'Returned to employee for revision');
  const draft=['Quotation request '+r.reference,'Please provide availability and an itemized PHP quote. Do not issue until confirmed.',...b.itineraryLegs.map(l=>l.origin+' to '+l.destination+' on '+l.date),b.numberOfTravelers+' traveler(s), '+r.flightRequirements.cabinClass,'Preferred departure '+b.preferredDepartureTime+' PHT','Additional baggage '+r.flightRequirements.excessBaggageKg+' kg'].join('\n');
  function submit(e:FormEvent<HTMLFormElement>){
    e.preventDefault();
+   if(!complete||problem||depart<today())return;
    const data=new FormData(e.currentTarget),get=(key:string)=>String(data.get(key)??'').trim();
-   save.mutate({tmcTravelConsultant:get('agency'),bookingReferencePnr:get('pnr').toUpperCase(),ticketNumber:get('ticket'),airline:get('airline'),flightNumber:get('flight'),departureTimestamp:get('depart')+':00+08:00',arrivalTimestamp:get('arrive')+':00+08:00',baseFare:Number(get('base')),taxesAndFees:Number(get('tax')),baggageFee:Number(get('bag'))});
+   save.mutate({tmcTravelConsultant:get('agency'),bookingReferencePnr:get('pnr').toUpperCase(),ticketNumber:get('ticket'),airline:get('airline'),flightNumber:get('flight'),departureTimestamp,arrivalTimestamp,...amounts});
  }
  return <form className="card approval-panel" onSubmit={submit}>
  <h3>External booking</h3><p>Send this quotation request from your work email. Copying does not send it.</p>
@@ -62,9 +78,21 @@ export function TicketPanel({request:r}:{request:TravelRequest;compact?:boolean}
  <button type="button" className="btn" disabled={note.trim().length<3||revise.isPending||save.isPending} onClick={()=>revise.mutate()}>Return to employee</button></details>
  <h3>Record the agency’s ticket</h3><p>Approved limit {php(r.approvedBudgetPhp??0)}. Confirm the final cost before authorizing issuance.</p>
  {Object.entries({agency:'External agency / consultant',pnr:'PNR (6 letters or digits)',ticket:'Ticket number',airline:'Airline(s)',flight:'Flight number(s)'}).map(([name,label])=><Input key={name} name={name} label={label} required pattern={name==='pnr'?'[A-Za-z0-9]{6}':undefined}/>)}
- <Input name="depart" label="First departure (PHT)" type="datetime-local" required/><Input name="arrive" label="Final arrival (PHT)" type="datetime-local" required/>
- {Object.entries({base:'Base fare',tax:'Taxes and fees',bag:'Excess baggage'}).map(([name,label])=><Input key={name} name={name} type="number" min="0" step="0.01" label={label+' (PHP)'} required defaultValue={name==='base'?undefined:0}/>)}
- <button className="btn btn-primary" disabled={save.isPending||revise.isPending}>Record confirmed ticket</button>
+ <FlightDateRangePicker label="First departure date" required departure={depart} onChange={date=>{setDepart(date);if(!date||arrive<date)setArrive('');}}/>
+ <FlightTimeRangePicker label="Departure" confirmed single required from={start} until="" onChange={setStart}/>
+ <FlightDateRangePicker label="Final arrival date" required departure={arrive} minDate={depart||today()} onChange={setArrive}/>
+ <FlightTimeRangePicker label="Arrival" confirmed single required from={end} until="" onChange={setEnd}/>
+ {(['base','tax','bag'] as const).map(name=><Input key={name} name={name} type="number" min="0" step="0.01"
+   label={{base:'Base fare',tax:'Taxes and fees',bag:'Excess baggage'}[name]+' (PHP)'}
+   disabled={name==='bag'&&kg<=0} required={name!=='bag'||kg>0}
+   hint={name==='bag'&&kg<=0?'No excess baggage requested. Return for revision to add baggage.':undefined}
+   value={name==='bag'&&kg<=0?'0':charges[name]} onChange={e=>setCharges({...charges,[name]:e.target.value})}/>)}
+ <div className="billing-preview" aria-live="polite">
+ <div><span>Total charges</span><b>{invalid?'—':php(total/100)}</b></div>
+ <div><span>{balance<0?'Over budget':'Remaining budget'}</span><b>{invalid?'—':php(Math.abs(balance)/100)}</b></div>
+ </div>
+ {problem&&<p role="alert" className="validation-errors">{problem}</p>}
+ <button className="btn btn-primary" disabled={!complete||!!problem||save.isPending||revise.isPending}>Record confirmed ticket</button>
  {save.error&&<p role="alert">{save.error.message}</p>}</form>;
 }
 function RequestHistory({request:r}:{request:TravelRequest}){const {data,isPending,error,refetch}=useQuery({queryKey:['requestHistory',r.id,r.status,r.revision],queryFn:()=>repository.history(r.id)});return <section className="card revision-history"><div className="card-heading"><h3>Request &amp; booking history</h3><p>Earlier approval decisions and ticket references remain available after corrections and rebooking.</p></div>{isPending?<p className="muted">Loading revision history…</p>:error?<ErrorState error={error} retry={()=>void refetch()}/>:!data?.requests.length&&!data?.bookings.length?<p className="muted">No revisions yet.</p>:<div className="history-list">{data?.requests.map(h=><details key={h.id}><summary>{h.kind?.replaceAll('_',' ')} · {dateLabel(h.created_at)}</summary><p>{h.note||'Workflow update recorded'}</p><p>Prior status: {String(h.snapshot.status??'—')} · Budget: {h.snapshot.approved_budget===undefined&&h.snapshot.approvedBudgetPhp===undefined?'Not set':php(Number(h.snapshot.approved_budget??h.snapshot.approvedBudgetPhp??0))}</p></details>)}{data?.bookings.map(h=><details key={h.id}><summary>Previous ticket · {dateLabel(h.created_at)}</summary><p>PNR: {String(h.snapshot.booking_reference_pnr??h.snapshot.bookingReferencePnr??'—')} · Ticket: {String(h.snapshot.ticket_number??h.snapshot.ticketNumber??'—')}</p><p>Previous total: {php(Number(h.snapshot.total_cost??h.snapshot.costsPhp?.totalCost??0))}</p></details>)}</div>}</section>;}

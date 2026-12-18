@@ -27,7 +27,11 @@ for(const role of ['employee','manager','tmc']){
 }
 await as('admin');await assert.rejects(()=>save());await decide();await assert.rejects(decide);
 await assert.rejects(()=>save({...d,baseFare:3100}));await assert.rejects(()=>save({...d,ticketNumber:''}));
-await save();await assert.rejects(()=>save());
+await assert.rejects(()=>save({...d,departureTimestamp:'2020-01-01T09:00:00+08:00'}),/before today/);
+await assert.rejects(()=>save({...d,arrivalTimestamp:d.departureTimestamp}),/later than/);
+await assert.rejects(()=>save({...d,baggageFee:100}),/No excess baggage/);
+await assert.rejects(()=>save({...d,baseFare:2900.01}),/Over budget/);
+await save({...d,baseFare:2900});await assert.rejects(()=>save());
 await db.exec('select settle_travel_booking(id) from bookings');
 await as('employee');assert.equal((await db.query('select booking_reference_pnr from bookings')).rows[0].booking_reference_pnr,'ABC123');
 console.log('Admin-only handoff and access checks passed');await db.close();
