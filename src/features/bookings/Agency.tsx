@@ -1,3 +1,4 @@
+import {GmailControls} from './Gmail';
 import './agency.css';
 import {useState} from 'react';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
@@ -104,6 +105,7 @@ export function AgencyAdmin({request:r}:{request:TravelRequest}){
  const sum=d?d.baseFare+d.taxesAndFees+d.baggageFee:0;
  return <>
  <h3>Agency submission</h3>
+ {location.origin==='https://unilever-travel-ph.vercel.app'&&!d&&<GmailControls url={state?.id&&Date.parse(state.expires)>Date.now()?url:undefined}/>}
  {query.error?<p role="alert">{query.error.message}</p>:!state?<p>Loading…</p>:d?<>
  <p>Verify the agency’s documents and itinerary before confirming.</p>
  <div className="billing-preview">{Object.entries({'Agency':d.tmcTravelConsultant,'Airline':d.airline,'Flights':d.flightNumber,'PNR':d.bookingReferencePnr,'Ticket':d.ticketNumber,'Departure':pht(d.departureTimestamp),'Arrival':pht(d.arrivalTimestamp),'Fare':php(d.baseFare),'Taxes':php(d.taxesAndFees),'Baggage':php(d.baggageFee),'Total':php(sum),'Remaining':php((r.approvedBudgetPhp??0)-sum)}).map(([k,v])=><div key={k}><span>{k}</span><b style={{overflowWrap:'anywhere'}}>{v}</b></div>)}</div>

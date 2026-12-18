@@ -1,2 +1,5 @@
 [functions.aviationstack]
 verify_jwt = true
+
+[functions.gmail-agency]
+verify_jwt = true

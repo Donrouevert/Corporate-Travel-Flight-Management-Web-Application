@@ -31,6 +31,10 @@ class ErrorBoundary extends Component<{children:ReactNode},{error:Error|null}> {
 }
 async function start() {
   const root=ReactDOM.createRoot(document.getElementById('root')!);
+  if(location.pathname==='/gmail/callback'){
+    const {GmailCallback}=await import('./features/bookings/Gmail');
+    cancelReloadAnimation();root.render(<GmailCallback/>);return;
+  }
   if(location.pathname==='/external/booking'){
     const {AgencyPage}=await import('./features/bookings/Agency');
     cancelReloadAnimation();root.render(<QueryClientProvider client={query}><AgencyPage/></QueryClientProvider>);return;
